@@ -15,16 +15,61 @@ const VOTE_LOCAL_KEY = 'vote_cast_v1'
 
 async function ensureVotesDoc() {
   const ref = doc(db, 'meta', 'votes')
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H1',
+      location: 'src/components/VotePanel.jsx:ensureVotesDoc',
+      message: 'ensure_votes_doc_start',
+      data: { path: 'meta/votes', dbPresent: Boolean(db) },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
   await setDoc(
     ref,
     { supportCount: 0, againstCount: 0, updatedAt: serverTimestamp() },
     { merge: true },
   )
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H1',
+      location: 'src/components/VotePanel.jsx:ensureVotesDoc',
+      message: 'ensure_votes_doc_done',
+      data: { path: 'meta/votes' },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
 }
 
 async function castVote(stance) {
   // Best-effort: localStorage gate. Not a security feature.
   const already = localStorage.getItem(VOTE_LOCAL_KEY)
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H3',
+      location: 'src/components/VotePanel.jsx:castVote',
+      message: 'cast_vote_entry',
+      data: { stance, alreadyVotedLocal: Boolean(already), dbPresent: Boolean(db) },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
   if (already) return { ok: false, reason: 'already_voted' }
 
   await ensureVotesDoc()
@@ -34,14 +79,59 @@ async function castVote(stance) {
     stance,
     createdAt: serverTimestamp(),
   })
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H1',
+      location: 'src/components/VotePanel.jsx:castVote',
+      message: 'vote_event_created',
+      data: { collection: 'voteEvents', stance },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
 
   const votesRef = doc(db, 'meta', 'votes')
   await updateDoc(votesRef, {
     updatedAt: serverTimestamp(),
     ...(stance === 'support' ? { supportCount: increment(1) } : { againstCount: increment(1) }),
   })
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H1',
+      location: 'src/components/VotePanel.jsx:castVote',
+      message: 'votes_doc_increment_done',
+      data: { path: 'meta/votes', stance },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
 
   localStorage.setItem(VOTE_LOCAL_KEY, stance)
+  // #region agent log
+  fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sessionId: 'debug-session',
+      runId: 'run1',
+      hypothesisId: 'H3',
+      location: 'src/components/VotePanel.jsx:castVote',
+      message: 'local_vote_written',
+      data: { stance },
+      timestamp: Date.now(),
+    }),
+  }).catch(() => {})
+  // #endregion
   return { ok: true }
 }
 
@@ -61,6 +151,25 @@ export function VotePanel() {
       votesRef,
       (snap) => {
         const data = snap.data()
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: 'debug-session',
+            runId: 'run1',
+            hypothesisId: 'H4',
+            location: 'src/components/VotePanel.jsx:onSnapshot',
+            message: 'votes_snapshot',
+            data: {
+              exists: snap.exists(),
+              supportCount: data?.supportCount ?? null,
+              againstCount: data?.againstCount ?? null,
+            },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {})
+        // #endregion
         if (!data) {
           setTotals({ supportCount: 0, againstCount: 0 })
           return
@@ -71,6 +180,21 @@ export function VotePanel() {
         })
       },
       (e) => {
+        // #region agent log
+        fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            sessionId: 'debug-session',
+            runId: 'run1',
+            hypothesisId: 'H1',
+            location: 'src/components/VotePanel.jsx:onSnapshot',
+            message: 'votes_snapshot_error',
+            data: { error: e instanceof Error ? e.message : String(e) },
+            timestamp: Date.now(),
+          }),
+        }).catch(() => {})
+        // #endregion
         setError(e instanceof Error ? e.message : String(e))
         setStatus('error')
       },
@@ -89,8 +213,38 @@ export function VotePanel() {
     if (!canVote) return
     setStatus('submitting')
     setError(null)
+    // #region agent log
+    fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: 'debug-session',
+        runId: 'run1',
+        hypothesisId: 'H3',
+        location: 'src/components/VotePanel.jsx:onVote',
+        message: 'user_clicked_vote',
+        data: { stance, canVote, localVote: localStorage.getItem(VOTE_LOCAL_KEY) ? true : false },
+        timestamp: Date.now(),
+      }),
+    }).catch(() => {})
+    // #endregion
     try {
       const res = await castVote(stance)
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: 'debug-session',
+          runId: 'run1',
+          hypothesisId: 'H1',
+          location: 'src/components/VotePanel.jsx:onVote',
+          message: 'cast_vote_result',
+          data: { stance, res, localVoteAfter: localStorage.getItem(VOTE_LOCAL_KEY) ? true : false },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {})
+      // #endregion
       if (res.ok) {
         setLocalVote(stance)
         setStatus('idle')
@@ -102,6 +256,21 @@ export function VotePanel() {
         setError('Vote could not be recorded.')
       }
     } catch (e) {
+      // #region agent log
+      fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sessionId: 'debug-session',
+          runId: 'run1',
+          hypothesisId: 'H1',
+          location: 'src/components/VotePanel.jsx:onVote',
+          message: 'cast_vote_exception',
+          data: { error: e instanceof Error ? e.message : String(e) },
+          timestamp: Date.now(),
+        }),
+      }).catch(() => {})
+      // #endregion
       setStatus('error')
       setError(e instanceof Error ? e.message : String(e))
     }

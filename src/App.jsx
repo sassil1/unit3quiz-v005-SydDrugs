@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import { fetchOverdoseCsvRows, OVERDOSE_CSV_URL } from './lib/fetchOverdoseCsv.js'
-import { buildOverdoseTimeSeries, monthKeyFromMonthEndingDate } from './lib/transformOverdoseData.js'
+import { buildOverdoseTimeSeries } from './lib/transformOverdoseData.js'
 import { DrugSelect } from './components/DrugSelect.jsx'
 import { OverdoseCharts } from './components/OverdoseCharts.jsx'
 import { VotePanel } from './components/VotePanel.jsx'
@@ -32,37 +32,6 @@ function App() {
     return () => controller.abort()
   }, [])
 
-  const summary = useMemo(() => {
-    if (!rows?.length) return null
-
-    const drugs = new Set()
-    let minKey = null
-    let maxKey = null
-    const keyToLabelDate = Object.create(null)
-
-    for (const r of rows) {
-      const drug = String(r.drug_involved ?? '').trim()
-      if (drug) drugs.add(drug)
-
-      const d = String(r.month_ending_date ?? '').trim()
-      if (d) {
-        const k = monthKeyFromMonthEndingDate(d)
-        if (k) {
-          keyToLabelDate[k] = keyToLabelDate[k] || d
-          if (minKey == null || k < minKey) minKey = k
-          if (maxKey == null || k > maxKey) maxKey = k
-        }
-      }
-    }
-
-    return {
-      rowCount: rows.length,
-      drugCount: drugs.size,
-      minMonthEndingDate: minKey ? keyToLabelDate[minKey] || minKey : null,
-      maxMonthEndingDate: maxKey ? keyToLabelDate[maxKey] || maxKey : null,
-    }
-  }, [rows])
-
   const transformed = useMemo(() => {
     if (!rows?.length) return null
     return buildOverdoseTimeSeries(rows, { jurisdiction: 'United States' })
@@ -82,27 +51,11 @@ function App() {
   return (
     <div className="page">
       <header className="hero">
-        <div className="heroBadge">Public health data dashboard</div>
         <h1 className="heroTitle">Provisional drug overdose deaths</h1>
-        <p className="heroSubtitle">
-          Explore 12-month-ending provisional overdose death counts by drug over time. Use the
-          filter to compare trends month-by-month.
-        </p>
-        <p className="heroSource">
-          Source:{' '}
-          <a href={OVERDOSE_CSV_URL} target="_blank" rel="noreferrer">
-            CDC / Data.gov CSV
-          </a>
-        </p>
       </header>
 
       <main className="content">
         <section className="surface">
-          <div className="surfaceHeader">
-            <h2 className="surfaceTitle">Dataset load status</h2>
-            <p className="surfaceSubtitle">This confirms the CSV was fetched and parsed correctly.</p>
-          </div>
-
           {status === 'loading' && <p className="statusLine">Loading dataset…</p>}
 
           {status === 'error' && (
@@ -112,63 +65,80 @@ function App() {
             </div>
           )}
 
-          {status === 'success' && summary && (
-            <>
-              <div className="summaryGrid">
-                <div className="summaryItem">
-                  <div className="summaryLabel">Rows loaded</div>
-                  <div className="summaryValue">{summary.rowCount.toLocaleString()}</div>
-                </div>
-                <div className="summaryItem">
-                  <div className="summaryLabel">Unique drugs</div>
-                  <div className="summaryValue">{summary.drugCount.toLocaleString()}</div>
-                </div>
-                <div className="summaryItem">
-                  <div className="summaryLabel">Month-ending range</div>
-                  <div className="summaryValue">
-                    {summary.minMonthEndingDate} → {summary.maxMonthEndingDate}
-                  </div>
-                </div>
+          {status === 'success' && transformed && (
+            <div className="dashSection">
+              <div className="dashControls">
+                <DrugSelect
+                  drugs={transformed.drugs}
+                  value={selectedDrug}
+                  onChange={setSelectedDrug}
+                />
               </div>
+              <OverdoseCharts transformed={transformed} selectedDrug={selectedDrug} />
+            </div>
+          )}
 
-              {transformed && (
-                <div className="previewBox">
-                  <div className="previewTitle">Chart-ready series preview</div>
-                  <div className="previewMeta">
-                    Jurisdiction filter:{' '}
-                    <strong>{transformed.jurisdictionUsed || 'None (all jurisdictions)'}</strong>
-                    {' · '}
-                    Months: <strong>{transformed.monthKeys.length.toLocaleString()}</strong>
-                    {transformed.monthKeys.length > 0 && (
-                      <>
-                        {' '}
-                        (<strong>{transformed.monthKeys[0]}</strong> →{' '}
-                        <strong>{transformed.monthKeys[transformed.monthKeys.length - 1]}</strong>)
-                      </>
-                    )}
-                    {' · '}
-                    Drugs: <strong>{transformed.drugs.length.toLocaleString()}</strong>
-                  </div>
-                </div>
-              )}
-
-              {transformed && (
-                <div className="dashSection">
-                  <div className="dashControls">
-                    <DrugSelect
-                      drugs={transformed.drugs}
-                      value={selectedDrug}
-                      onChange={setSelectedDrug}
-                    />
-                  </div>
-                  <OverdoseCharts transformed={transformed} selectedDrug={selectedDrug} />
-                </div>
-              )}
-            </>
+          {status === 'success' && !transformed && (
+            <p className="statusLine">No chart data available.</p>
           )}
         </section>
 
         <VotePanel />
+
+        <section className="surface">
+          <div className="surfaceHeader">
+            <h2 className="surfaceTitle">About this dashboard</h2>
+          </div>
+          <div className="heroBadge">Public health data dashboard</div>
+          <p className="heroSubtitle">
+            Explore 12-month-ending provisional overdose death counts by drug over time. Use the
+            filter to compare trends month-by-month.
+          </p>
+          <p className="heroSource">
+            Source:{' '}
+            <a href={OVERDOSE_CSV_URL} target="_blank" rel="noreferrer">
+              CDC / Data.gov CSV
+            </a>
+          </p>
+        </section>
+
+        <section className="surface">
+          <div className="surfaceHeader">
+            <h2 className="surfaceTitle">Statement of Intent</h2>
+            <p className="surfaceSubtitle">
+              Why this data matters, and the policy action I’m asking you to support.
+            </p>
+          </div>
+
+          <p className="heroSubtitle" style={{ marginTop: 0 }}>
+            The charts on this page show <strong>12-month-ending provisional overdose deaths</strong>{' '}
+            in the United States, segmented by drug. These are real lives lost—intentional or not—and
+            they reflect a public health and public safety crisis that demands decisive action.
+          </p>
+
+          <p className="heroSubtitle">
+            As a public official, my stance is clear: <strong>these drugs should be completely banned for recreational use</strong>.
+            The death toll shown here is unacceptable, and access—legal or illegal—drives harm, addiction,
+            and preventable loss.
+          </p>
+
+          <p className="heroSubtitle">
+            I am proposing a plan for a <strong>large government investigation and targeted seizure effort</strong>{' '}
+            focused on major underground manufacturing and trafficking operations, including cartels and
+            large-scale distribution networks. This includes stronger interdiction, coordinated enforcement,
+            and sustained disruption of supply chains that profit from addiction and death.
+          </p>
+
+          <p className="heroSubtitle">
+            I am asking voters to support using <strong>tax dollars</strong> for this effort because the cost of inaction is far
+            greater—measured in deaths, long-term health impacts, and community destabilization.
+          </p>
+
+          <p className="heroSubtitle">
+            If you agree that these substances should not be easily accessible, please vote <strong>Support</strong> above to back
+            this policy direction.
+          </p>
+        </section>
       </main>
     </div>
   )

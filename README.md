@@ -1,16 +1,39 @@
-# React + Vite
+# Drug Overdose Dashboard (Vite + React)
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Single-page dashboard that loads the CDC/Data.gov overdose CSV, charts trends by drug over time, and includes Firestore-backed voting with live totals.
 
-Currently, two official plugins are available:
+## Local dev
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+```bash
+npm install
+npm run dev
+```
 
-## React Compiler
+## Firebase setup (voting)
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+1. In the Firebase console, create a **Web App** inside your Firebase project (this generates the config values).
+2. Create a root `.env` file (do not commit it) with:
 
-## Expanding the ESLint configuration
+```bash
+VITE_FIREBASE_API_KEY=...
+VITE_FIREBASE_AUTH_DOMAIN=...
+VITE_FIREBASE_PROJECT_ID=...
+VITE_FIREBASE_STORAGE_BUCKET=...
+VITE_FIREBASE_MESSAGING_SENDER_ID=...
+VITE_FIREBASE_APP_ID=...
+```
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+3. Restart the dev server after changing `.env`.
+
+Firestore collections used:
+- `meta/votes` (single doc for totals)
+- `voteEvents/*` (one doc per vote cast)
+
+## Deploy (Firebase Hosting)
+
+This repo is configured to deploy the Vite build output (`dist/`) and rewrite all routes to `index.html` (SPA).
+
+```bash
+npm run build
+firebase deploy
+```

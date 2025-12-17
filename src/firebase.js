@@ -22,4 +22,23 @@ if (!firebaseConfigValid) {
   )
 }
 
+// #region agent log
+fetch('http://127.0.0.1:7242/ingest/5e1b3999-6d8a-4d1f-a87f-6bd9f2a4d0da', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    sessionId: 'debug-session',
+    runId: 'run1',
+    hypothesisId: 'H2',
+    location: 'src/firebase.js:1',
+    message: 'firebase_init',
+    data: {
+      firebaseConfigValid,
+      projectId: firebaseConfig.projectId ? String(firebaseConfig.projectId) : null,
+    },
+    timestamp: Date.now(),
+  }),
+}).catch(() => {})
+// #endregion
+
 
